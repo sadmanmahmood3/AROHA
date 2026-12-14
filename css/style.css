@@ -273,7 +273,7 @@ button { cursor: pointer; background: none; border: 0; }
 
 .lookbook { padding: clamp(56px, 8vw, 110px) 0 0; }
 .lookbook .section-head { padding: 0 var(--pad); }
-.lookbook-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.lookbook-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .lb-item { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--off); }
 .lb-item.wide { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
 .lb-item img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; transition: transform 1.2s var(--ease); }
@@ -560,6 +560,7 @@ button { cursor: pointer; background: none; border: 0; }
 
 @media (max-width: 800px) {
   .lb-item.wide { aspect-ratio: 4 / 3; }
+  .lookbook-grid { grid-template-columns: 1fr 1fr; }
   .drop-grid { gap: 24px 8px; }
   :root { --header-h: 56px; }
   .menu-toggle { display: flex; }
