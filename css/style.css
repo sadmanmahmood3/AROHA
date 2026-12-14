@@ -240,16 +240,19 @@ button { cursor: pointer; background: none; border: 0; }
 .cat-link { font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; border-bottom: 1px solid; padding-bottom: 2px; white-space: nowrap; }
 
 /* ---------- Lookbook (model photoshoot) ---------- */
-/* Fabric hunt film: full-width video banner */
-.film { position: relative; height: clamp(420px, 82vh, 860px); background: var(--black); color: var(--white); overflow: hidden; }
-.film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
-.film::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,0) 45%); pointer-events: none; }
+/* Drop film: full-width video banner.
+   Wide screens: the whole vertical video in the middle, a blurred copy fills the sides (nothing gets cut off).
+   Phones: the section has the video's own shape, so it fills the screen width exactly. */
+.film { position: relative; height: clamp(480px, 88vh, 920px); background: var(--black); color: var(--white); overflow: hidden; }
+.film-bg { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; opacity: .9; }
+.film-main { position: absolute; top: 0; left: 50%; transform: translateX(-50%); height: 100%; aspect-ratio: 9 / 16; width: auto; object-fit: cover; display: block; box-shadow: 0 0 60px rgba(0,0,0,.5); }
+.film::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.45), rgba(0,0,0,0) 35%); pointer-events: none; }
 .film-overlay {
-  position: absolute; left: 0; right: 0; bottom: clamp(32px, 7vh, 72px); z-index: 1;
-  display: grid; justify-items: center; gap: 18px; text-align: center; padding: 0 var(--pad);
+  position: absolute; left: var(--pad); bottom: clamp(32px, 6vh, 64px); z-index: 1;
+  display: grid; justify-items: start; gap: 16px;
 }
-.film-overlay h2 { font-size: clamp(18px, 2.2vw, 28px); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
-.film-controls { position: absolute; right: var(--pad); bottom: clamp(32px, 7vh, 72px); z-index: 2; display: flex; gap: 8px; }
+.film-overlay h2 { font-size: clamp(18px, 2vw, 26px); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.film-controls { position: absolute; right: var(--pad); bottom: clamp(32px, 6vh, 64px); z-index: 2; display: flex; gap: 8px; }
 .film-controls button {
   width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
   background: rgba(255,255,255,.85); color: var(--black); transition: background .2s;
@@ -260,9 +263,12 @@ button { cursor: pointer; background: none; border: 0; }
 .film.is-paused .i-play, .film.has-sound .i-sound { display: block; }
 .film.is-paused .i-pause, .film.has-sound .i-muted { display: none; }
 @media (max-width: 800px) {
-  .film { height: 88vh; }
+  .film { height: auto; aspect-ratio: 9 / 16; }
+  .film-bg { display: none; }
+  .film-main { inset: 0; left: 0; transform: none; width: 100%; height: 100%; box-shadow: none; }
+  .film-overlay { left: 0; right: 0; justify-items: center; }
+  .film-overlay h2 { display: none; }
   .film-controls { bottom: auto; top: 16px; }
-  .film-overlay h2 { display: none; } /* the video already shows its own title on phones */
 }
 
 .lookbook { padding: clamp(56px, 8vw, 110px) 0 0; }

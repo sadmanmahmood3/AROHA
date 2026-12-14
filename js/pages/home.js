@@ -25,6 +25,18 @@ const showState = () => {
 };
 const playFilm = () => film.play().catch(() => {}).finally(showState);
 ['play', 'pause', 'volumechange'].forEach((ev) => film.addEventListener(ev, showState));
+// Blurred copy that fills the sides on wide screens: follows the main video
+const filmBg = $('#filmBg');
+const bgShown = () => getComputedStyle(filmBg).display !== 'none';
+film.addEventListener('play', () => {
+  if (!bgShown()) return;
+  filmBg.currentTime = film.currentTime;
+  filmBg.play().catch(() => {});
+});
+film.addEventListener('pause', () => filmBg.pause());
+film.addEventListener('timeupdate', () => {
+  if (bgShown() && Math.abs(filmBg.currentTime - film.currentTime) > 0.4) filmBg.currentTime = film.currentTime;
+});
 new IntersectionObserver(([entry]) => {
   if (entry.isIntersecting && !userPaused) playFilm();
   else film.pause();

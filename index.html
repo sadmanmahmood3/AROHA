@@ -34,10 +34,12 @@
     </div>
 
     <section class="film" id="film">
-      <video id="filmVideo" src="media/fabric-hunt.mp4" poster="media/fabric-hunt.jpg"
-             muted loop playsinline preload="metadata" aria-label="AROHA fabric hunt video"></video>
+      <video class="film-bg" id="filmBg" src="media/drop01-bg.mp4"
+             muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+      <video class="film-main" id="filmVideo" src="media/drop01.mp4" poster="media/drop01.jpg"
+             muted loop playsinline preload="metadata" aria-label="AROHA Drop 01 video"></video>
       <div class="film-overlay">
-        <h2>The fabric hunt</h2>
+        <h2>Drop 01</h2>
         <div class="film-cta">
           <a href="#drop" class="btn btn-outline-light">Shop the drop</a>
         </div>
