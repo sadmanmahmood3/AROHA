@@ -1,10 +1,11 @@
--- AROHA — combo offer: any 2 hoodies for one set price (3500 taka).
--- Paste this whole file into Supabase -> SQL Editor -> Run (once).
--- To change the offer price later:  update public.site_settings set combo_price = 3500 where id = 1;
--- To switch the offer off:          update public.site_settings set combo_price = null where id = 1;
+-- AROHA — combo offer: buy 2 hoodies, get a % off both.
+-- Paste this whole file into Supabase -> SQL Editor -> Run. Safe to run again.
+-- To change the discount later:  update public.site_settings set combo_percent = 15 where id = 1;
+-- To switch the offer off:       update public.site_settings set combo_percent = null where id = 1;
 
-alter table public.site_settings add column if not exists combo_price int check (combo_price >= 0);
-update public.site_settings set combo_price = 3500 where id = 1;
+alter table public.site_settings add column if not exists combo_price int;       -- old fixed-price version, no longer used
+alter table public.site_settings add column if not exists combo_percent int check (combo_percent between 1 and 90);
+update public.site_settings set combo_percent = 17, combo_price = null where id = 1;
 
 alter table public.orders add column if not exists discount int not null default 0;
 
@@ -120,13 +121,13 @@ begin
     v_prices := v_prices || array_fill(v_prod.price, array[v_qty]);
   end loop;
 
-  -- Combo offer: every 2 hoodies cost combo_price together (the most expensive ones are paired first)
-  v_combo := v_settings.combo_price;
+  -- Combo offer: every 2 hoodies get combo_percent off (pieces are paired most expensive first)
+  v_combo := v_settings.combo_percent;
   if v_combo is not null and v_combo > 0 and coalesce(array_length(v_prices, 1), 0) >= 2 then
     select array_agg(x order by x desc) into v_prices from unnest(v_prices) as x;
     i := 1;
     while i + 1 <= array_length(v_prices, 1) loop
-      v_discount := v_discount + greatest(0, v_prices[i] + v_prices[i + 1] - v_combo);
+      v_discount := v_discount + round((v_prices[i] + v_prices[i + 1]) * v_combo / 100.0)::int;
       i := i + 2;
     end loop;
   end if;
@@ -146,5 +147,5 @@ begin
 end;
 $$;
 
--- Check: should show 3500
-select combo_price from public.site_settings where id = 1;
+-- Check: should show 17
+select combo_percent from public.site_settings where id = 1;

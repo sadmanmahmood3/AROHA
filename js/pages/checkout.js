@@ -150,7 +150,7 @@ function findProblems(products) {
 function summaryHTML(problems) {
   const items = getCart();
   const sub = items.reduce((n, i) => n + i.price * i.quantity, 0);
-  const off = comboDiscount(items, settings.combo_price);
+  const off = comboDiscount(items, settings.combo_percent);
   const hasProblem = Object.keys(problems).length > 0;
   return `
     <aside class="summary" id="summary">
@@ -172,7 +172,7 @@ function summaryHTML(problems) {
       </div>
       <div class="summary-lines">
         <div class="row-between"><span>Subtotal</span><span>${money(sub)}</span></div>
-        ${off ? `<div class="row-between combo-line"><span>Combo offer</span><span>−${money(off)}</span></div>` : ''}
+        ${off ? `<div class="row-between combo-line"><span>Combo ${settings.combo_percent}% off</span><span>−${money(off)}</span></div>` : ''}
         <div class="row-between"><span>Delivery</span><span id="feeLine">${money(settings.delivery_inside)}</span></div>
       </div>
       <div class="row-between summary-total"><span>Total</span><span id="totalLine">${money(sub - off + settings.delivery_inside)}</span></div>
@@ -198,7 +198,7 @@ function currentFee() {
 
 function updateTotals() {
   const sub = getCart().reduce((n, i) => n + i.price * i.quantity, 0);
-  const off = comboDiscount(getCart(), settings.combo_price);
+  const off = comboDiscount(getCart(), settings.combo_percent);
   const fee = currentFee();
   $('#feeLine').textContent = money(fee);
   $('#totalLine').textContent = money(sub - off + fee);

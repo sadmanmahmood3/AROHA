@@ -5,7 +5,7 @@ import { getSettings } from './api.js';
 import { getCart, setQty, removeItem, cartCount, cartSubtotal, comboDiscount } from './cart.js';
 import { $, esc, money } from './utils.js';
 
-let comboPrice = null; // filled in once the shop settings load
+let comboPercent = null; // filled in once the shop settings load
 import { placeholderHTML } from './components.js';
 
 export async function renderLayout({ active = '' } = {}) {
@@ -113,7 +113,7 @@ export async function renderLayout({ active = '' } = {}) {
 
   // Settings come from the database; the page is already drawn, so a slow database can't block it
   const settings = await getSettings();
-  comboPrice = settings.combo_price || null;
+  comboPercent = settings.combo_percent || null;
   renderBag();
   if (settings.announcement) {
     const bar = document.createElement('div');
@@ -186,12 +186,12 @@ function renderBag() {
     </div>`).join('');
 
   const sub = cartSubtotal();
-  const off = comboDiscount(items, comboPrice);
-  const comboHint = comboPrice && count % 2 === 1
-    ? `<p class="combo-hint">Add 1 more hoodie: any 2 for ${money(comboPrice)}</p>` : '';
+  const off = comboDiscount(items, comboPercent);
+  const comboHint = comboPercent && count % 2 === 1
+    ? `<p class="combo-hint">Add 1 more hoodie and get ${comboPercent}% off both</p>` : '';
   $('#bagFoot').innerHTML = `
     ${off ? `<div class="row-between"><span>Subtotal</span><span>${money(sub)}</span></div>
-    <div class="row-between combo-line"><span>Combo offer</span><span>−${money(off)}</span></div>` : ''}
+    <div class="row-between combo-line"><span>Combo ${comboPercent}% off</span><span>−${money(off)}</span></div>` : ''}
     <div class="row-between"><span>${off ? 'Total' : 'Subtotal'}</span><strong>${money(sub - off)}</strong></div>
     ${comboHint}
     <p class="muted small">Delivery charge is added at checkout.</p>

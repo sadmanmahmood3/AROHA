@@ -271,21 +271,24 @@ button { cursor: pointer; background: none; border: 0; }
   .film-controls { bottom: auto; top: 16px; }
 }
 
-/* Combo offer */
-.combo { display: grid; grid-template-columns: 1fr 1fr; background: var(--off); margin-top: clamp(40px, 6vw, 80px); }
+/* Combo offer: a contained card, not full width */
+.combo { padding: clamp(56px, 8vw, 110px) var(--pad) 0; }
+.combo-card {
+  max-width: 980px; margin: 0 auto; background: var(--off);
+  display: grid; grid-template-columns: minmax(0, 340px) 1fr; align-items: center;
+}
 .combo-img { aspect-ratio: 4 / 5; overflow: hidden; }
 .combo-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.combo-text { align-self: center; padding: clamp(32px, 6vw, 96px); display: grid; gap: 16px; justify-items: start; }
-.combo-text h2 { font-size: clamp(24px, 3.2vw, 44px); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; line-height: 1.15; }
-.combo-was { font-size: 14px; color: var(--gray-700); letter-spacing: .04em; }
-.combo-was:empty { display: none; }
-.combo-was s { color: var(--gray-500); margin-right: 8px; }
-.combo-lead { max-width: 380px; color: var(--gray-700); line-height: 1.6; }
+.combo-text { padding: clamp(28px, 5vw, 64px); display: grid; gap: 14px; justify-items: start; }
+.combo-text h2 { font-size: clamp(20px, 2.4vw, 30px); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; line-height: 1.2; }
+.combo-lead { max-width: 340px; color: var(--gray-700); line-height: 1.6; font-size: 14px; }
 .combo-line { color: var(--sale); }
 .combo-hint { font-size: 12px; font-weight: 600; letter-spacing: .04em; background: var(--off); padding: 8px 10px; }
 @media (max-width: 800px) {
-  .combo { grid-template-columns: 1fr; }
-  .combo-text { padding: 32px var(--pad) 40px; }
+  .combo-card { grid-template-columns: 1fr; }
+  .combo-img { aspect-ratio: 4 / 3; }
+  .combo-img img { object-position: 50% 30%; }
+  .combo-text { padding: 24px 20px 28px; }
 }
 
 .lookbook { padding: clamp(56px, 8vw, 110px) 0 0; }

@@ -68,12 +68,13 @@ export function clearCart() {
   save([]);
 }
 
-// Combo offer: every 2 pieces cost `comboPrice` together, most expensive ones paired first.
-export function comboDiscount(items, comboPrice) {
-  if (!comboPrice) return 0;
+// Combo offer: every 2 pieces get `percent` off, most expensive ones paired first
+// (the database does the same maths when the order is placed).
+export function comboDiscount(items, percent) {
+  if (!percent) return 0;
   const prices = items.flatMap((i) => Array(i.quantity).fill(i.price)).sort((a, b) => b - a);
   let off = 0;
-  for (let k = 0; k + 1 < prices.length; k += 2) off += Math.max(0, prices[k] + prices[k + 1] - comboPrice);
+  for (let k = 0; k + 1 < prices.length; k += 2) off += Math.round((prices[k] + prices[k + 1]) * percent / 100);
   return off;
 }
 
