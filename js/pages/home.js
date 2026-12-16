@@ -145,7 +145,7 @@ function setupComboPicker(percent) {
 if (settings.hero_image) $('#heroBg').innerHTML = `<img src="${esc(settings.hero_image)}" alt="">`;
 
 // Lookbook: photos uploaded in admin → Settings → Lookbook come first, then the Drop 01 shoot bundled with the site
-const SHOOT = ['01-stairs', '02-white-duo', '03-rooftop', '04-all-play', '05-rooftop-talk', '06-all-play-back']
+const SHOOT = ['01-stairs', '02-white-duo', '03-rooftop-v2', '04-all-play-v2', '05-rooftop-talk', '06-all-play-back']
   .map((name) => `images/lookbook/${name}.jpg`);
 const uploaded = Array.isArray(settings.lookbook_images) ? settings.lookbook_images.filter(Boolean) : [];
 const looks = [...uploaded, ...SHOOT];
