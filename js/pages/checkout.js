@@ -3,7 +3,7 @@ import { sb, isConfigured } from '../supabase.js';
 import { CONFIG } from '../config.js';
 import { listProducts } from '../api.js';
 import { getUser, signInWithGoogle, signOut, displayName } from '../auth.js';
-import { getCart, syncCart, clearCart, removeItem } from '../cart.js';
+import { getCart, syncCart, clearCart, removeItem, comboDiscount } from '../cart.js';
 import { sendOrderEmails } from '../email.js';
 import { placeholderHTML, emptyState } from '../components.js';
 import { $, $$, esc, money, toast, errorText, GOOGLE_ICON } from '../utils.js';
@@ -150,6 +150,7 @@ function findProblems(products) {
 function summaryHTML(problems) {
   const items = getCart();
   const sub = items.reduce((n, i) => n + i.price * i.quantity, 0);
+  const off = comboDiscount(items, settings.combo_price);
   const hasProblem = Object.keys(problems).length > 0;
   return `
     <aside class="summary" id="summary">
@@ -171,9 +172,10 @@ function summaryHTML(problems) {
       </div>
       <div class="summary-lines">
         <div class="row-between"><span>Subtotal</span><span>${money(sub)}</span></div>
+        ${off ? `<div class="row-between combo-line"><span>Combo offer</span><span>−${money(off)}</span></div>` : ''}
         <div class="row-between"><span>Delivery</span><span id="feeLine">${money(settings.delivery_inside)}</span></div>
       </div>
-      <div class="row-between summary-total"><span>Total</span><span id="totalLine">${money(sub + settings.delivery_inside)}</span></div>
+      <div class="row-between summary-total"><span>Total</span><span id="totalLine">${money(sub - off + settings.delivery_inside)}</span></div>
       ${hasProblem ? '<p class="bag-warn" id="problemNote">Please remove the sold-out items to continue.</p>' : ''}
     </aside>`;
 }
@@ -196,12 +198,13 @@ function currentFee() {
 
 function updateTotals() {
   const sub = getCart().reduce((n, i) => n + i.price * i.quantity, 0);
+  const off = comboDiscount(getCart(), settings.combo_price);
   const fee = currentFee();
   $('#feeLine').textContent = money(fee);
-  $('#totalLine').textContent = money(sub + fee);
+  $('#totalLine').textContent = money(sub - off + fee);
   const bkash = $('input[name="payment"]:checked')?.value === 'bkash';
   $('#bkashBox').classList.toggle('hidden', !bkash);
-  $('#bkashAmount').textContent = money(sub + fee);
+  $('#bkashAmount').textContent = money(sub - off + fee);
 }
 
 function showError(msg) {
@@ -273,6 +276,7 @@ async function placeOrder(e, user) {
       <p>Your order has been placed. We'll call you on <b>${esc(customer.phone)}</b> to confirm it.</p>
       <div class="info-box" style="text-align:left;width:100%">
         <div class="row-between"><span>Subtotal</span><span>${money(order.subtotal)}</span></div>
+        ${order.discount ? `<div class="row-between"><span>Combo offer</span><span>−${money(order.discount)}</span></div>` : ''}
         <div class="row-between"><span>Delivery</span><span>${money(order.delivery_fee)}</span></div>
         <div class="row-between"><b>Total</b><b>${money(order.total)}</b></div>
         <div class="row-between"><span>Payment</span><span>${customer.payment === 'cod' ? 'Cash on delivery' : 'bKash (TrxID ' + esc(customer.trx) + ')'}</span></div>

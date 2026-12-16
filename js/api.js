@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS = {
   bkash_number: CONFIG.CONTACT.phone,
   hero_image: null,
   lookbook_images: [],
+  combo_price: null,
 };
 
 // Gives up after `ms` so a slow or paused database never freezes the page

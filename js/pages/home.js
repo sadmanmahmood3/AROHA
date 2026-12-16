@@ -1,7 +1,7 @@
 import { renderLayout } from '../layout.js';
 import { listProducts } from '../api.js';
 import { productCard, emptyState, skeletonGrid } from '../components.js';
-import { $, $$, esc, fitText } from '../utils.js';
+import { $, $$, esc, fitText, money } from '../utils.js';
 
 // Big AROHA: about half the width on computers, most of the width on phones
 fitText($('.hero-word'), (w) => (w < 800 ? 0.85 : 0.5));
@@ -57,6 +57,18 @@ drop.innerHTML = skeletonGrid(2);
 loadDrop();
 
 const settings = await renderLayout();
+
+// Combo offer: shown only while it is switched on in the database (site_settings.combo_price)
+if (settings.combo_price) {
+  $('#comboPrice').textContent = money(settings.combo_price);
+  $('#combo').hidden = false;
+  listProducts({ limit: 20 }).then((list) => {
+    const lowest = Math.min(...list.map((p) => p.price));
+    if (isFinite(lowest) && lowest * 2 > settings.combo_price) {
+      $('#comboWas').innerHTML = `<s>${money(lowest * 2)}</s> Save ${money(lowest * 2 - settings.combo_price)}`;
+    }
+  }).catch(() => {});
+}
 
 // Big banner photo behind the hero (admin → Settings)
 if (settings.hero_image) $('#heroBg').innerHTML = `<img src="${esc(settings.hero_image)}" alt="">`;

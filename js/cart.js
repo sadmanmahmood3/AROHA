@@ -68,5 +68,14 @@ export function clearCart() {
   save([]);
 }
 
+// Combo offer: every 2 pieces cost `comboPrice` together, most expensive ones paired first.
+export function comboDiscount(items, comboPrice) {
+  if (!comboPrice) return 0;
+  const prices = items.flatMap((i) => Array(i.quantity).fill(i.price)).sort((a, b) => b - a);
+  let off = 0;
+  for (let k = 0; k + 1 < prices.length; k += 2) off += Math.max(0, prices[k] + prices[k + 1] - comboPrice);
+  return off;
+}
+
 export const cartCount = () => getCart().reduce((n, i) => n + i.quantity, 0);
 export const cartSubtotal = () => getCart().reduce((n, i) => n + i.price * i.quantity, 0);

@@ -644,6 +644,7 @@ function drawOrders() {
         </div>
         <div class="summary-lines" style="max-width:320px;margin-left:auto;width:100%">
           <div class="row-between"><span>Subtotal</span><span>${money(o.subtotal)}</span></div>
+          ${o.discount ? `<div class="row-between"><span>Combo offer</span><span>−${money(o.discount)}</span></div>` : ''}
           <div class="row-between"><span>Delivery</span><span>${money(o.delivery_fee)}</span></div>
           <div class="row-between"><b>Total</b><b>${money(o.total)}</b></div>
         </div>
