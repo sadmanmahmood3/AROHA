@@ -71,7 +71,7 @@
           <p class="eyebrow">Combo offer</p>
           <h2>Buy 2, get <span id="comboPct">17</span>% off</h2>
           <p class="combo-lead">Any two hoodies, mix and match. The discount is added automatically in your bag.</p>
-          <a href="#drop" class="btn btn-dark">Shop the combo</a>
+          <a href="#drop" class="btn btn-dark" id="comboBtn">Shop the combo</a>
         </div>
       </div>
     </section>
@@ -85,7 +85,28 @@
     </section>
 
   </main>
-  <div class="lightbox" id="lightbox"><img alt=""></div>
+  <div class="lightbox" id="lightbox" role="dialog" aria-label="Lookbook photo">
+    <button type="button" class="lb-btn lb-close" aria-label="Close">✕</button>
+    <button type="button" class="lb-btn lb-prev" aria-label="Previous photo">‹</button>
+    <img alt="">
+    <button type="button" class="lb-btn lb-next" aria-label="Next photo">›</button>
+    <p class="lb-count"></p>
+  </div>
+
+  <div class="combo-modal" id="comboModal" role="dialog" aria-modal="true" aria-labelledby="comboTitle" hidden>
+    <div class="combo-sheet">
+      <div class="combo-head">
+        <p class="combo-title" id="comboTitle">Build your combo</p>
+        <button type="button" class="icon-btn" id="comboClose" aria-label="Close">✕</button>
+      </div>
+      <p class="combo-note">Pick any 2 hoodies and get <b><span class="comboPctText">17</span>% off</b> both: black + black, off-white + off-white, or one of each.</p>
+      <div id="comboSlots"></div>
+      <div class="combo-foot">
+        <div class="combo-total" id="comboTotal"></div>
+        <button type="button" class="btn btn-dark btn-block" id="comboAdd">Add both to bag</button>
+      </div>
+    </div>
+  </div>
   <script type="module" src="js/pages/home.js"></script>
 </body>
 </html>
