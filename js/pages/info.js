@@ -4,7 +4,7 @@ import { CONFIG } from '../config.js';
 import { $, $$, money } from '../utils.js';
 
 const settings = await renderLayout({ active: 'help' });
-const { email, phone, location: address } = CONFIG.CONTACT;
+const { email } = CONFIG.CONTACT;
 
 $('#sizeHoodie').innerHTML = sizeGuideTable('hoodie');
 $$('[data-fee="inside"]').forEach((el) => (el.textContent = money(settings.delivery_inside)));
@@ -13,8 +13,5 @@ $$('[data-bkash]').forEach((el) => (el.textContent = settings.bkash_number));
 
 $('#cEmail').href = `mailto:${email}`;
 $('#cEmail span').textContent = email;
-$('#cPhone').href = `tel:${phone}`;
-$('#cPhone span').textContent = phone;
-$('#cLoc span').textContent = address;
 
 if (window.location.hash) document.querySelector(window.location.hash)?.scrollIntoView();
