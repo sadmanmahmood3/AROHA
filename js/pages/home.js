@@ -6,6 +6,11 @@ import { $, $$, esc, fitText, money, toast } from '../utils.js';
 import { addToCart, comboDiscount } from '../cart.js';
 
 // Big AROHA: about half the width on computers, most of the width on phones
+// Campaign look: flag-green hero and a red "O" like the flag's disc
+if (CONFIG.CAMPAIGN?.on) {
+  $('#hero').classList.add('campaign');
+  $('.hero-word').innerHTML = 'AR<span class="hero-o">O</span>HA';
+}
 fitText($('.hero-word'), (w) => (w < 800 ? 0.85 : 0.5));
 
 // Scrolling text strip
@@ -62,7 +67,7 @@ loadDrop();
 const settings = await renderLayout();
 
 if (CONFIG.CAMPAIGN?.on) {
-  $('#heroFlag').innerHTML = `${flagHTML(120)}<p>${esc(CONFIG.CAMPAIGN.badge)} · 16 December</p>`;
+  $('#heroFlag').innerHTML = `${flagHTML(120)}<p>${esc(CONFIG.CAMPAIGN.badge)}</p>`;
   $('#heroFlag').hidden = false;
 }
 

@@ -178,6 +178,9 @@ button { cursor: pointer; background: none; border: 0; }
 }
 .hero-cta { display: flex; gap: 10px; flex-wrap: wrap; }
 .hero-side { display: grid; gap: 18px; justify-items: end; }
+.hero.campaign { background: radial-gradient(120% 140% at 80% 30%, #0a7d5a 0%, #006a4e 40%, #003b2b 100%); }
+.hero.campaign .hero-o { color: #f42a41; }
+.hero.campaign .bd-flag { filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)); }
 .hero-flag { display: grid; justify-items: end; gap: 10px; }
 .hero-flag[hidden] { display: none; }
 .hero-flag p { font-size: 10px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.7); }
