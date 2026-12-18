@@ -31,7 +31,7 @@ export const CONFIG = {
     on: true,
     badge: 'Victory Month',
     strip: 'Victory Month sale',
-    stripMore: '· celebrating 16 December',   // hidden on small phones
+    stripMore: '· celebrating 55 years of independence',   // hidden on small phones
   },
   SOCIAL: {
     facebook: 'https://www.facebook.com/share/1DfK4zG3Hh/',
