@@ -1,6 +1,7 @@
 import { renderLayout, openBag } from '../layout.js';
 import { listProducts } from '../api.js';
-import { productCard, emptyState, skeletonGrid } from '../components.js';
+import { productCard, emptyState, skeletonGrid, flagHTML } from '../components.js';
+import { CONFIG } from '../config.js';
 import { $, $$, esc, fitText, money, toast } from '../utils.js';
 import { addToCart, comboDiscount } from '../cart.js';
 
@@ -59,6 +60,11 @@ drop.innerHTML = skeletonGrid(2);
 loadDrop();
 
 const settings = await renderLayout();
+
+if (CONFIG.CAMPAIGN?.on) {
+  $('#heroFlag').innerHTML = `${flagHTML(120)}<p>${esc(CONFIG.CAMPAIGN.badge)} · 16 December</p>`;
+  $('#heroFlag').hidden = false;
+}
 
 // Combo offer: shown only while it is switched on in the database (site_settings.combo_percent)
 if (settings.combo_percent) {

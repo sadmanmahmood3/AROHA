@@ -1,4 +1,5 @@
 import { esc, money } from './utils.js';
+import { CONFIG } from './config.js';
 
 export function priceHTML(p) {
   const sale = p.compare_at_price && p.compare_at_price > p.price;
@@ -15,7 +16,10 @@ export function productCard(p) {
   const img = p.images?.[0];
   const alt = p.images?.[1];
   const sale = p.compare_at_price && p.compare_at_price > p.price;
-  const badge = p.sold_out ? '<span class="badge badge-dark">Sold out</span>' : sale ? '<span class="badge">Sale</span>' : '';
+  const pct = sale ? Math.round((1 - p.price / p.compare_at_price) * 100) : 0;
+  const saleLabel = CONFIG.CAMPAIGN?.on ? `${esc(CONFIG.CAMPAIGN.badge)} −${pct}%` : 'Sale';
+  const badge = p.sold_out ? '<span class="badge badge-dark">Sold out</span>'
+    : sale ? `<span class="badge ${CONFIG.CAMPAIGN?.on ? 'badge-campaign' : ''}">${saleLabel}</span>` : '';
   return `
     <a class="pcard ${p.sold_out ? 'is-soldout' : ''}" href="product.html?id=${p.id}">
       <div class="pcard-media">
@@ -73,4 +77,10 @@ export function sizeGuideTable(category) {
       <tbody>${g.rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
     </table>
     <p class="muted small">${g.note}</p>`;
+}
+
+// Waving Bangladesh flag: thin vertical strips of one flag image that bob up and down one after another
+export function flagHTML(width = 56) {
+  const strips = Array.from({ length: 24 }, (_, i) => `<i style="--i:${i}"></i>`).join('');
+  return `<span class="bd-flag" style="--w:${width}px" role="img" aria-label="Flag of Bangladesh">${strips}</span>`;
 }

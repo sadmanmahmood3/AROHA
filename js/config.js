@@ -25,6 +25,14 @@ export const CONFIG = {
     phone: '01787456456',
     location: 'Sector 12, Uttara, Dhaka',
   },
+  // Seasonal campaign: shows the waving flag strip, the hero flag and the badge on discounted hoodies.
+  // Set on: false when the campaign ends (and put prices back in Admin → Products).
+  CAMPAIGN: {
+    on: true,
+    badge: 'Victory Month',
+    strip: 'Victory Month sale',
+    stripMore: '· celebrating 16 December',   // hidden on small phones
+  },
   SOCIAL: {
     facebook: 'https://www.facebook.com/share/1DfK4zG3Hh/',
     instagram: 'https://www.instagram.com/arohabd',

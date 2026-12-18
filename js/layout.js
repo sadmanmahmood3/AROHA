@@ -6,7 +6,7 @@ import { getCart, setQty, removeItem, cartCount, cartSubtotal, comboDiscount } f
 import { $, esc, money } from './utils.js';
 
 let comboPercent = null; // filled in once the shop settings load
-import { placeholderHTML } from './components.js';
+import { placeholderHTML, flagHTML } from './components.js';
 
 export async function renderLayout({ active = '' } = {}) {
   const { email } = CONFIG.CONTACT;
@@ -115,7 +115,12 @@ export async function renderLayout({ active = '' } = {}) {
   const settings = await getSettings();
   comboPercent = settings.combo_percent || null;
   renderBag();
-  if (settings.announcement) {
+  if (CONFIG.CAMPAIGN?.on) {
+    const bar = document.createElement('div');
+    bar.className = 'announce campaign-strip';
+    bar.innerHTML = `${flagHTML(30)}<span>${esc(CONFIG.CAMPAIGN.strip)} <span class="more">${esc(CONFIG.CAMPAIGN.stripMore || '')}</span></span>`;
+    header.before(bar);
+  } else if (settings.announcement) {
     const bar = document.createElement('div');
     bar.className = 'announce';
     bar.innerHTML = `<span>${esc(settings.announcement)}</span>`;

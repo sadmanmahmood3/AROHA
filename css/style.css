@@ -177,6 +177,34 @@ button { cursor: pointer; background: none; border: 0; }
   display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap;
 }
 .hero-cta { display: flex; gap: 10px; flex-wrap: wrap; }
+.hero-side { display: grid; gap: 18px; justify-items: end; }
+.hero-flag { display: grid; justify-items: end; gap: 10px; }
+.hero-flag[hidden] { display: none; }
+.hero-flag p { font-size: 10px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.7); }
+
+/* Waving Bangladesh flag: green field, red disc set slightly toward the pole (10:6) */
+.bd-flag {
+  --w: 56px; --green: #006a4e; --red: #f42a41;
+  display: inline-flex; width: var(--w); height: calc(var(--w) * .6); flex-shrink: 0;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,.25));
+}
+.bd-flag i {
+  flex: 1; display: block;
+  background: radial-gradient(circle calc(var(--w) * .2) at calc(var(--w) * .45) 50%, var(--red) 97%, var(--green) 100%);
+  background-size: var(--w) 100%;
+  background-position: calc(var(--w) / -24 * var(--i)) 0;
+  animation: bd-wave 1.8s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.075s);
+}
+@keyframes bd-wave {
+  0%, 100% { transform: translateY(0); filter: brightness(1); }
+  50% { transform: translateY(calc(var(--w) * .05)); filter: brightness(.82); }
+}
+.campaign-strip { background: var(--bd, #006a4e); display: flex; align-items: center; justify-content: center; gap: 12px; }
+.campaign-strip .bd-flag { filter: none; }
+.badge.badge-campaign { background: #006a4e; color: var(--white); }
+.campaign-strip .more { opacity: .85; }
+@media (max-width: 600px) { .campaign-strip .more { display: none; } }
 .hero-cta .btn { height: 40px; padding: 0 22px; font-size: 10px; }
 .hero-word {
   display: inline-block;
@@ -668,6 +696,8 @@ button { cursor: pointer; background: none; border: 0; }
   .footer-bottom { font-size: 9px; }
   .field-row { grid-template-columns: 1fr; }
   .hero-cta .btn { flex: 1; padding: 0 16px; }
+  .hero-side { justify-items: stretch; width: 100%; }
+  .hero-flag { justify-items: start; grid-auto-flow: column; align-items: center; justify-content: start; }
   .toolbar-right { width: 100%; justify-content: space-between; }
   .btn { padding: 0 20px; }
 }
