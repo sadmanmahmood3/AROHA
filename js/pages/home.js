@@ -22,6 +22,8 @@ $('#marquee').innerHTML = line + line;
 const filmBox = $('#film');
 const film = $('#filmVideo');
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Computers get the sharper (bigger) file; phones keep the lighter one already in the page
+if (window.matchMedia('(min-width: 801px)').matches) film.src = film.dataset.hq;
 
 let userPaused = calm; // people who ask for less motion start paused
 const showState = () => {
