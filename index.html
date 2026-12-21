@@ -39,8 +39,11 @@
     <section class="film" id="film">
       <video class="film-bg" id="filmBg" src="media/drop01-bg.mp4"
              muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-      <video class="film-main" id="filmVideo" src="media/drop01.mp4" poster="media/drop01.jpg"
-             muted loop playsinline preload="metadata" aria-label="AROHA Drop 01 video"></video>
+      <!-- Computers get the landscape promo, phones the vertical Drop 01 film (chosen in home.js) -->
+      <video class="film-main" id="filmVideo"
+             data-wide="media/promo.mp4" data-wide-poster="media/promo.jpg"
+             data-tall="media/drop01.mp4" data-tall-poster="media/drop01.jpg"
+             muted loop playsinline preload="metadata" aria-label="AROHA video"></video>
       <div class="film-overlay">
         <h2>Drop 01</h2>
         <div class="film-cta">

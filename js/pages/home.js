@@ -22,6 +22,20 @@ $('#marquee').innerHTML = line + line;
 const filmBox = $('#film');
 const film = $('#filmVideo');
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Pick the video that fits the screen: landscape promo on wide screens, vertical film on phones
+const wideScreen = window.matchMedia('(min-width: 801px)');
+const pickFilm = () => {
+  const wide = wideScreen.matches;
+  const src = wide ? film.dataset.wide : film.dataset.tall;
+  if (film.getAttribute('src') === src) return;
+  const wasPlaying = !film.paused;
+  filmBox.classList.toggle('wide', wide);
+  film.poster = wide ? film.dataset.widePoster : film.dataset.tallPoster;
+  film.src = src;
+  if (wasPlaying) film.play().catch(() => {});
+};
+pickFilm();
+wideScreen.addEventListener('change', pickFilm);
 let userPaused = calm; // people who ask for less motion start paused
 const showState = () => {
   filmBox.classList.toggle('is-paused', film.paused);
