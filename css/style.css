@@ -274,8 +274,8 @@ button { cursor: pointer; background: none; border: 0; }
 /* Brand film: landscape video. On computers it sits centred at up to 1200px wide (close to the video's own
    resolution, so it stays sharp); on phones it is a full-width strip. */
 .film {
-  position: relative; width: min(1200px, calc(100% - 2 * var(--pad))); aspect-ratio: 16 / 9;
-  margin: clamp(40px, 5vw, 72px) auto 0; background: var(--black); color: var(--white); overflow: hidden;
+  position: relative; width: min(1600px, calc(100% - 2 * var(--pad))); aspect-ratio: 16 / 9; max-height: 82vh;
+  margin: clamp(24px, 3vw, 48px) auto 0; background: var(--black); color: var(--white); overflow: hidden;
 }
 .film-main { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .film::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.45), rgba(0,0,0,0) 35%); pointer-events: none; }
