@@ -1,13 +1,13 @@
 import { renderLayout, openBag } from '../layout.js';
 import { listProducts } from '../api.js';
 import { productCard, emptyState, skeletonGrid, flagHTML } from '../components.js';
-import { CONFIG } from '../config.js';
+import { CONFIG, campaignOn } from '../config.js';
 import { $, $$, esc, fitText, money, toast } from '../utils.js';
 import { addToCart, comboDiscount, bundlePercent, nextBundle } from '../cart.js';
 
 // Big AROHA: about half the width on computers, most of the width on phones
 // Campaign look: flag-green hero and a red "O" like the flag's disc
-if (CONFIG.CAMPAIGN?.on) {
+if (campaignOn()) {
   $('#hero').classList.add('campaign');
   $('.hero-word').innerHTML = 'AR<span class="hero-o">O</span>HA';
 }
@@ -57,7 +57,7 @@ loadDrop();
 
 const settings = await renderLayout();
 
-if (CONFIG.CAMPAIGN?.on) {
+if (campaignOn()) {
   $('#heroFlag').innerHTML = `${flagHTML(120)}<p>${esc(CONFIG.CAMPAIGN.badge)}</p>`;
   $('#heroFlag').hidden = false;
 }
@@ -70,6 +70,7 @@ if (tiers && Object.keys(tiers).length) {
     <li><b>${tiers[n]}% off</b><span>${n}${i === steps.length - 1 ? '+' : ''} hoodies</span></li>`).join('');
   $('#comboNote').innerHTML = steps.map((n, i) => `${n}${i === steps.length - 1 ? '+' : ''} hoodies = <b>${tiers[n]}% off</b>`).join(' · ')
     + '. Mix any colours: black, off-white, or both.';
+  if (campaignOn() && CONFIG.CAMPAIGN.notice) $('#comboNotice').textContent = CONFIG.CAMPAIGN.notice;
   $('#combo').hidden = false;
   setupBundlePicker(steps[0]);
 }

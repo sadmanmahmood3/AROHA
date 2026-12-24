@@ -1,5 +1,5 @@
 // Builds the parts shared by every page: announcement bar, header, bag drawer, footer.
-import { CONFIG } from './config.js';
+import { CONFIG, campaignOn } from './config.js';
 import { isConfigured } from './supabase.js';
 import { getSettings } from './api.js';
 import { getCart, setQty, removeItem, cartCount, cartSubtotal, comboDiscount, bundlePercent, nextBundle } from './cart.js';
@@ -115,7 +115,7 @@ export async function renderLayout({ active = '' } = {}) {
   const settings = await getSettings();
   comboTiers = settings.combo_tiers || null;
   renderBag();
-  if (CONFIG.CAMPAIGN?.on) {
+  if (campaignOn()) {
     const bar = document.createElement('div');
     bar.className = 'announce campaign-strip';
     bar.innerHTML = `${flagHTML(30)}<span>${esc(CONFIG.CAMPAIGN.strip)} <span class="more">${esc(CONFIG.CAMPAIGN.stripMore || '')}</span></span>`;

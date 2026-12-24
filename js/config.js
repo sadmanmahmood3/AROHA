@@ -29,9 +29,11 @@ export const CONFIG = {
   // Set on: false when the campaign ends (and put prices back in Admin → Products).
   CAMPAIGN: {
     on: true,
+    until: '2027-01-01T00:00:00+06:00',   // banner, flag and badges switch off by themselves at this moment (Dhaka time)
     badge: 'Victory Month',
-    strip: 'Victory Month sale',
+    strip: 'Victory Month sale · ends 31 Dec',
     stripMore: '· celebrating 55 years of independence',   // hidden on small phones
+    notice: 'Offer valid till 31 December 2026, or while stock lasts.',
   },
   SOCIAL: {
     facebook: 'https://www.facebook.com/share/1DfK4zG3Hh/',
@@ -42,3 +44,9 @@ export const CONFIG = {
   // Turn on (true) only if you'll check every bKash payment in your bKash app by hand.
   BKASH_ENABLED: false,
 };
+
+// True while the seasonal campaign is switched on and its end date hasn't passed
+export function campaignOn() {
+  const c = CONFIG.CAMPAIGN;
+  return !!c?.on && (!c.until || Date.now() < new Date(c.until).getTime());
+}

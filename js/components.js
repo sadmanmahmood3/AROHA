@@ -1,5 +1,5 @@
 import { esc, money } from './utils.js';
-import { CONFIG } from './config.js';
+import { CONFIG, campaignOn } from './config.js';
 
 export function priceHTML(p) {
   const sale = p.compare_at_price && p.compare_at_price > p.price;
@@ -17,9 +17,9 @@ export function productCard(p) {
   const alt = p.images?.[1];
   const sale = p.compare_at_price && p.compare_at_price > p.price;
   const pct = sale ? Math.round((1 - p.price / p.compare_at_price) * 100) : 0;
-  const saleLabel = CONFIG.CAMPAIGN?.on ? `${esc(CONFIG.CAMPAIGN.badge)} −${pct}%` : 'Sale';
+  const saleLabel = campaignOn() ? `${esc(CONFIG.CAMPAIGN.badge)} −${pct}%` : 'Sale';
   const badge = p.sold_out ? '<span class="badge badge-dark">Sold out</span>'
-    : sale ? `<span class="badge ${CONFIG.CAMPAIGN?.on ? 'badge-campaign' : ''}">${saleLabel}</span>` : '';
+    : sale ? `<span class="badge ${campaignOn() ? 'badge-campaign' : ''}">${saleLabel}</span>` : '';
   return `
     <a class="pcard ${p.sold_out ? 'is-soldout' : ''}" href="product.html?id=${p.id}">
       <div class="pcard-media">
