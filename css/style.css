@@ -498,6 +498,20 @@ button { cursor: pointer; background: none; border: 0; }
 .combo-more:hover { border-color: var(--black); }
 .combo-more b { color: var(--sale); }
 .combo-pct { flex-basis: 100%; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--black) !important; }
+.strip-count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.strip-short { display: none; }
+@media (max-width: 600px) {
+  .campaign-strip .strip-long { display: none; }
+  .campaign-strip .strip-short { display: inline; }
+  .campaign-strip { letter-spacing: .12em; }
+}
+.countdown { display: grid; gap: 8px; }
+.countdown[hidden] { display: none; }
+.countdown-label { font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--gray-700); }
+.countdown-boxes { display: flex; gap: 6px; }
+.countdown-boxes div { display: grid; justify-items: center; gap: 2px; min-width: 58px; padding: 8px 6px; background: #006a4e; color: var(--white); }
+.countdown-boxes b { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.countdown-boxes span { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
 .offer-notice { font-size: 12px; color: var(--gray-500); letter-spacing: .02em; }
 .offer-notice:empty { display: none; }
 .offer-notice::before { content: '* '; }

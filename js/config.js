@@ -31,7 +31,7 @@ export const CONFIG = {
     on: true,
     until: '2027-01-01T00:00:00+06:00',   // banner, flag and badges switch off by themselves at this moment (Dhaka time)
     badge: 'Victory Month',
-    strip: 'Victory Month sale · ends 31 Dec',
+    strip: 'Victory Month sale',   // a live "ends in 6d 20h 57m" countdown is added after this
     stripMore: '· celebrating 55 years of independence',   // hidden on small phones
     notice: 'Offer valid till 31 December 2026, or while stock lasts.',
   },

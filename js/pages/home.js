@@ -1,6 +1,6 @@
 import { renderLayout, openBag } from '../layout.js';
 import { listProducts } from '../api.js';
-import { productCard, emptyState, skeletonGrid, flagHTML } from '../components.js';
+import { productCard, emptyState, skeletonGrid, flagHTML, timeLeft } from '../components.js';
 import { CONFIG, campaignOn } from '../config.js';
 import { $, $$, esc, fitText, money, toast } from '../utils.js';
 import { addToCart, comboDiscount, bundlePercent, nextBundle } from '../cart.js';
@@ -71,6 +71,21 @@ if (tiers && Object.keys(tiers).length) {
   $('#comboNote').innerHTML = steps.map((n, i) => `${n}${i === steps.length - 1 ? '+' : ''} hoodies = <b>${tiers[n]}% off</b>`).join(' · ')
     + '. Mix any colours: black, off-white, or both.';
   if (campaignOn() && CONFIG.CAMPAIGN.notice) $('#comboNotice').textContent = CONFIG.CAMPAIGN.notice;
+  if (campaignOn() && CONFIG.CAMPAIGN.until) {
+    const box = $('#countdown');
+    box.hidden = false;
+    const pad = (n) => String(n).padStart(2, '0');
+    const tick = () => {
+      const t = timeLeft(CONFIG.CAMPAIGN.until);
+      if (t.done) { box.hidden = true; $('#comboNotice').textContent = ''; clearInterval(timer); return; }
+      box.querySelector('[data-cd="d"]').textContent = t.d;
+      box.querySelector('[data-cd="h"]').textContent = pad(t.h);
+      box.querySelector('[data-cd="m"]').textContent = pad(t.m);
+      box.querySelector('[data-cd="s"]').textContent = pad(t.s);
+    };
+    const timer = setInterval(tick, 1000);
+    tick();
+  }
   $('#combo').hidden = false;
   setupBundlePicker(steps[0]);
 }

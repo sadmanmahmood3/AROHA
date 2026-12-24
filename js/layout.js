@@ -6,7 +6,7 @@ import { getCart, setQty, removeItem, cartCount, cartSubtotal, comboDiscount, bu
 import { $, esc, money } from './utils.js';
 
 let comboTiers = null; // bundle offer tiers, filled in once the shop settings load
-import { placeholderHTML, flagHTML } from './components.js';
+import { placeholderHTML, flagHTML, timeLeft } from './components.js';
 
 export async function renderLayout({ active = '' } = {}) {
   const { email } = CONFIG.CONTACT;
@@ -118,7 +118,18 @@ export async function renderLayout({ active = '' } = {}) {
   if (campaignOn()) {
     const bar = document.createElement('div');
     bar.className = 'announce campaign-strip';
-    bar.innerHTML = `${flagHTML(30)}<span>${esc(CONFIG.CAMPAIGN.strip)} <span class="more">${esc(CONFIG.CAMPAIGN.stripMore || '')}</span></span>`;
+    bar.innerHTML = `${flagHTML(30)}<span><span class="strip-long">${esc(CONFIG.CAMPAIGN.strip)}${CONFIG.CAMPAIGN.until ? ' · ' : ''}</span>${CONFIG.CAMPAIGN.until ? '<span class="strip-short">Sale </span>ends in <b class="strip-count" id="stripCount"></b>' : ''} <span class="more">${esc(CONFIG.CAMPAIGN.stripMore || '')}</span></span>`;
+    // Live countdown in the strip, updated every second; the strip disappears when time runs out
+    if (CONFIG.CAMPAIGN.until) {
+      const tick = () => {
+        const t = timeLeft(CONFIG.CAMPAIGN.until);
+        if (t.done) { bar.remove(); clearInterval(timer); return; }
+        const el = bar.querySelector('#stripCount');
+        if (el) el.textContent = `${t.d}d ${t.h}h ${t.m}m ${String(t.s).padStart(2, '0')}s`;
+      };
+      const timer = setInterval(tick, 1000);
+      tick();
+    }
     header.before(bar);
   } else if (settings.announcement) {
     const bar = document.createElement('div');

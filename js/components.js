@@ -84,3 +84,10 @@ export function flagHTML(width = 56) {
   const strips = Array.from({ length: 24 }, (_, i) => `<i style="--i:${i}"></i>`).join('');
   return `<span class="bd-flag" style="--w:${width}px" role="img" aria-label="Flag of Bangladesh">${strips}</span>`;
 }
+
+// Time left until a date, split into days / hours / minutes / seconds (all 0 once it has passed)
+export function timeLeft(until) {
+  const ms = Math.max(0, new Date(until).getTime() - Date.now());
+  const s = Math.floor(ms / 1000);
+  return { done: ms === 0, d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
+}
