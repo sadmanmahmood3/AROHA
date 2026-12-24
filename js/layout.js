@@ -2,10 +2,10 @@
 import { CONFIG } from './config.js';
 import { isConfigured } from './supabase.js';
 import { getSettings } from './api.js';
-import { getCart, setQty, removeItem, cartCount, cartSubtotal, comboDiscount } from './cart.js';
+import { getCart, setQty, removeItem, cartCount, cartSubtotal, comboDiscount, bundlePercent, nextBundle } from './cart.js';
 import { $, esc, money } from './utils.js';
 
-let comboPercent = null; // filled in once the shop settings load
+let comboTiers = null; // bundle offer tiers, filled in once the shop settings load
 import { placeholderHTML, flagHTML } from './components.js';
 
 export async function renderLayout({ active = '' } = {}) {
@@ -113,7 +113,7 @@ export async function renderLayout({ active = '' } = {}) {
 
   // Settings come from the database; the page is already drawn, so a slow database can't block it
   const settings = await getSettings();
-  comboPercent = settings.combo_percent || null;
+  comboTiers = settings.combo_tiers || null;
   renderBag();
   if (CONFIG.CAMPAIGN?.on) {
     const bar = document.createElement('div');
@@ -191,12 +191,14 @@ function renderBag() {
     </div>`).join('');
 
   const sub = cartSubtotal();
-  const off = comboDiscount(items, comboPercent);
-  const comboHint = comboPercent && count % 2 === 1
-    ? `<p class="combo-hint">Add 1 more hoodie and get ${comboPercent}% off both</p>` : '';
+  const off = comboDiscount(items, comboTiers);
+  const pct = bundlePercent(count, comboTiers);
+  const next = nextBundle(count, comboTiers);
+  const comboHint = next
+    ? `<p class="combo-hint">Add ${next.more} more hoodie${next.more > 1 ? 's' : ''} and get ${next.percent}% off everything</p>` : '';
   $('#bagFoot').innerHTML = `
     ${off ? `<div class="row-between"><span>Subtotal</span><span>${money(sub)}</span></div>
-    <div class="row-between combo-line"><span>Combo ${comboPercent}% off</span><span>−${money(off)}</span></div>` : ''}
+    <div class="row-between combo-line"><span>Bundle ${pct}% off</span><span>−${money(off)}</span></div>` : ''}
     <div class="row-between"><span>${off ? 'Total' : 'Subtotal'}</span><strong>${money(sub - off)}</strong></div>
     ${comboHint}
     <p class="muted small">Delivery charge is added at checkout.</p>

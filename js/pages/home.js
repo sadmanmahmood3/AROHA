@@ -3,7 +3,7 @@ import { listProducts } from '../api.js';
 import { productCard, emptyState, skeletonGrid, flagHTML } from '../components.js';
 import { CONFIG } from '../config.js';
 import { $, $$, esc, fitText, money, toast } from '../utils.js';
-import { addToCart, comboDiscount } from '../cart.js';
+import { addToCart, comboDiscount, bundlePercent, nextBundle } from '../cart.js';
 
 // Big AROHA: about half the width on computers, most of the width on phones
 // Campaign look: flag-green hero and a red "O" like the flag's disc
@@ -62,16 +62,21 @@ if (CONFIG.CAMPAIGN?.on) {
   $('#heroFlag').hidden = false;
 }
 
-// Combo offer: shown only while it is switched on in the database (site_settings.combo_percent)
-if (settings.combo_percent) {
-  $('#comboPct').textContent = settings.combo_percent;
-  $$('.comboPctText').forEach((el) => { el.textContent = settings.combo_percent; });
+// Bundle offer ("buy more, save more"): shown only while it is switched on in the database (site_settings.combo_tiers)
+const tiers = settings.combo_tiers;
+if (tiers && Object.keys(tiers).length) {
+  const steps = Object.keys(tiers).map(Number).sort((a, b) => a - b);
+  $('#bundleTiers').innerHTML = steps.map((n, i) => `
+    <li><b>${tiers[n]}% off</b><span>${n}${i === steps.length - 1 ? '+' : ''} hoodies</span></li>`).join('');
+  $('#comboNote').innerHTML = steps.map((n, i) => `${n}${i === steps.length - 1 ? '+' : ''} hoodies = <b>${tiers[n]}% off</b>`).join(' · ')
+    + '. Mix any colours: black, off-white, or both.';
   $('#combo').hidden = false;
-  setupComboPicker(settings.combo_percent);
+  setupBundlePicker(steps[0]);
 }
 
-// "Shop the combo": choose 2 hoodies (any colours) and a size for each, then add both to the bag
-function setupComboPicker(percent) {
+// "Build your bundle": pick hoodies one by one (any colour + size), add more for a bigger discount
+function setupBundlePicker(minPieces) {
+  const MAX = 6;
   const modal = $('#comboModal');
   let picks = [];
   const inStock = (p) => p.sizes.filter((s) => s.in_stock).map((s) => s.size);
@@ -79,31 +84,43 @@ function setupComboPicker(percent) {
   const render = () => {
     $('#comboSlots').innerHTML = picks.map((pick, n) => `
       <div class="combo-slot" data-slot="${n}">
-        <p class="combo-slot-label">Hoodie ${n + 1}</p>
+        <div class="combo-slot-head">
+          <p class="combo-slot-label">Hoodie ${n + 1}</p>
+          ${n >= minPieces ? `<button type="button" class="combo-remove" data-remove aria-label="Remove hoodie ${n + 1}">Remove</button>` : ''}
+        </div>
         <div class="combo-options">
           ${dropProducts.map((p) => `
-            <button type="button" class="combo-opt ${pick.id === p.id ? 'active' : ''}" data-pick="${p.id}" ${p.sold_out ? 'disabled' : ''}>
+            <button type="button" class="combo-opt ${pick.id === p.id ? 'active' : ''}" data-pick="${p.id}" aria-pressed="${pick.id === p.id}" ${p.sold_out ? 'disabled' : ''}>
               <img src="${esc(p.images?.[0] || '')}" alt="">
               <span>${esc(p.color || p.name)}${p.sold_out ? ' · sold out' : ''}</span>
+              <i class="combo-check" aria-hidden="true">✓</i>
             </button>`).join('')}
         </div>
         <div class="size-grid">
           ${(dropProducts.find((p) => p.id === pick.id)?.sizes || []).map((s) => `
             <button type="button" class="size-btn ${pick.size === s.size ? 'selected' : ''}" data-size="${esc(s.size)}" ${s.in_stock ? '' : 'disabled'}>${esc(s.size)}</button>`).join('')}
         </div>
-      </div>`).join('');
+      </div>`).join('') + (picks.length < MAX ? `
+      <button type="button" class="combo-more" data-more>+ Add another hoodie${(() => {
+        const next = nextBundle(picks.length, tiers);
+        return next && next.more === 1 ? ` <b>(${next.percent}% off)</b>` : '';
+      })()}</button>` : '');
+
     const chosen = picks.map((pick) => dropProducts.find((p) => p.id === pick.id)).filter(Boolean);
+    const items = chosen.map((p) => ({ price: p.price, quantity: 1 }));
     const sub = chosen.reduce((n, p) => n + p.price, 0);
-    const off = comboDiscount(chosen.map((p) => ({ price: p.price, quantity: 1 })), percent);
-    $('#comboTotal').innerHTML = chosen.length === 2
-      ? `<s>${money(sub)}</s> <b>${money(sub - off)}</b> <span>you save ${money(off)}</span>` : '';
+    const off = comboDiscount(items, tiers);
+    const pct = bundlePercent(chosen.length, tiers);
+    $('#comboTotal').innerHTML = `<span class="combo-pct">${chosen.length} hoodies · ${pct}% off</span>
+      <s>${money(sub)}</s> <b>${money(sub - off)}</b> <span>you save ${money(off)}</span>`;
+    $('#comboAdd').textContent = `Add ${chosen.length} to bag`;
   };
 
   const open = () => {
     const available = dropProducts.filter((p) => !p.sold_out);
     if (!available.length) { toast('The hoodies are sold out right now.', 'error'); return; }
     // Start with one of each colour if there are two, so the choice is obvious
-    picks = [0, 1].map((n) => ({ id: (available[n] || available[0]).id, size: '' }));
+    picks = Array.from({ length: minPieces }, (_, n) => ({ id: (available[n] || available[0]).id, size: '' }));
     render();
     modal.hidden = false;
     document.body.classList.add('panel-open');
@@ -120,9 +137,18 @@ function setupComboPicker(percent) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) close(); });
 
   $('#comboSlots').addEventListener('click', (e) => {
+    if (e.target.closest('[data-more]')) {
+      const available = dropProducts.filter((p) => !p.sold_out);
+      picks.push({ id: available[picks.length % available.length].id, size: '' });
+      render();
+      $('#comboSlots').lastElementChild?.previousElementSibling?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
     const slot = e.target.closest('[data-slot]');
     if (!slot) return;
-    const pick = picks[slot.dataset.slot];
+    const n = Number(slot.dataset.slot);
+    if (e.target.closest('[data-remove]')) { picks.splice(n, 1); render(); return; }
+    const pick = picks[n];
     const opt = e.target.closest('[data-pick]');
     const size = e.target.closest('[data-size]');
     if (opt) {

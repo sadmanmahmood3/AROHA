@@ -70,9 +70,10 @@
         <div class="combo-img"><img src="images/combo-trio-graded.jpg" alt="Three friends wearing AROHA hoodies, black and off-white" loading="lazy"></div>
         <div class="combo-text">
           <p class="eyebrow">Combo offer</p>
-          <h2>Buy 2, get <span id="comboPct">17</span>% off</h2>
-          <p class="combo-lead">Any two hoodies, mix and match. The discount is added automatically in your bag.</p>
-          <a href="#drop" class="btn btn-dark" id="comboBtn">Shop the combo</a>
+          <h2>Buy more, save more</h2>
+          <ul class="bundle-tiers" id="bundleTiers"></ul>
+          <p class="combo-lead">Mix and match any colours. The discount is added automatically in your bag.</p>
+          <a href="#drop" class="btn btn-dark" id="comboBtn">Build your bundle</a>
         </div>
       </div>
     </section>
@@ -97,14 +98,14 @@
   <div class="combo-modal" id="comboModal" role="dialog" aria-modal="true" aria-labelledby="comboTitle" hidden>
     <div class="combo-sheet">
       <div class="combo-head">
-        <p class="combo-title" id="comboTitle">Build your combo</p>
+        <p class="combo-title" id="comboTitle">Build your bundle</p>
         <button type="button" class="icon-btn" id="comboClose" aria-label="Close">✕</button>
       </div>
-      <p class="combo-note">Pick any 2 hoodies and get <b><span class="comboPctText">17</span>% off</b> both: black + black, off-white + off-white, or one of each.</p>
+      <p class="combo-note" id="comboNote"></p>
       <div id="comboSlots"></div>
       <div class="combo-foot">
         <div class="combo-total" id="comboTotal"></div>
-        <button type="button" class="btn btn-dark btn-block" id="comboAdd">Add both to bag</button>
+        <button type="button" class="btn btn-dark btn-block" id="comboAdd">Add to bag</button>
       </div>
     </div>
   </div>

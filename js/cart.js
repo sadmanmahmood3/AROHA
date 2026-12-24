@@ -68,14 +68,28 @@ export function clearCart() {
   save([]);
 }
 
-// Combo offer: every 2 pieces get `percent` off, most expensive ones paired first
-// (the database does the same maths when the order is placed).
-export function comboDiscount(items, percent) {
-  if (!percent) return 0;
-  const prices = items.flatMap((i) => Array(i.quantity).fill(i.price)).sort((a, b) => b - a);
-  let off = 0;
-  for (let k = 0; k + 1 < prices.length; k += 2) off += Math.round((prices[k] + prices[k + 1]) * percent / 100);
-  return off;
+// Bundle offer: the more hoodies, the bigger the % off the whole bag.
+// `tiers` comes from the database, e.g. {"2":17,"3":20,"4":25} (4 or more = 25%).
+// The database does the same maths when the order is placed.
+export function bundlePercent(count, tiers) {
+  if (!tiers) return 0;
+  let pct = 0;
+  Object.keys(tiers).map(Number).sort((a, b) => a - b).forEach((need) => { if (count >= need) pct = Number(tiers[need]); });
+  return pct;
+}
+
+// The next step up, for hints like "add 1 more for 20% off" (null when already at the top)
+export function nextBundle(count, tiers) {
+  if (!tiers) return null;
+  const need = Object.keys(tiers).map(Number).sort((a, b) => a - b).find((n) => n > count);
+  return need ? { more: need - count, percent: Number(tiers[need]) } : null;
+}
+
+export function comboDiscount(items, tiers) {
+  const count = items.reduce((n, i) => n + i.quantity, 0);
+  const pct = bundlePercent(count, tiers);
+  const sub = items.reduce((n, i) => n + i.price * i.quantity, 0);
+  return Math.round(sub * pct / 100);
 }
 
 export const cartCount = () => getCart().reduce((n, i) => n + i.quantity, 0);
