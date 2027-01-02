@@ -9,6 +9,11 @@ let comboTiers = null; // bundle offer tiers, filled in once the shop settings l
 import { placeholderHTML, flagHTML, timeLeft } from './components.js';
 
 export async function renderLayout({ active = '' } = {}) {
+  // Influencer links like arohabd.com/?promo=RAFI10 — remember the code for checkout
+  try {
+    const code = new URLSearchParams(location.search).get('promo');
+    if (code && /^[A-Za-z0-9_-]{3,30}$/.test(code)) localStorage.setItem('aroha_promo', code.toUpperCase());
+  } catch {}
   const { email } = CONFIG.CONTACT;
   const social = Object.entries(CONFIG.SOCIAL).filter(([, url]) => url);
 

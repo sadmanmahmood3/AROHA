@@ -86,6 +86,7 @@ function shell() {
           <a href="#dashboard" data-route="dashboard">Dashboard</a>
           <a href="#products" data-route="products">Products</a>
           <a href="#orders" data-route="orders">Orders <span class="nav-count hidden" id="pendingCount"></span></a>
+          <a href="#promos" data-route="promos">Promo codes</a>
           <a href="#settings" data-route="settings">Settings</a>
         </nav>
         <div class="admin-side-foot">
@@ -105,7 +106,7 @@ function shell() {
 
 function route() {
   const r = (location.hash || '#dashboard').slice(1);
-  const views = { dashboard, products: productsView, orders: ordersView, settings: settingsView };
+  const views = { dashboard, products: productsView, orders: ordersView, promos: promosView, settings: settingsView };
   const fn = views[r] || dashboard;
   $('#view').onclick = null;
   closePanel();
@@ -596,7 +597,7 @@ function drawOrders() {
   const list = state.orders.filter((o) => {
     if (f === 'active' && ['delivered', 'cancelled'].includes(o.status)) return false;
     if (!['active', 'all'].includes(f) && o.status !== f) return false;
-    if (q && !`${o.order_number} ${o.customer_name} ${o.phone} ${o.customer_email}`.toLowerCase().includes(q)) return false;
+    if (q && !`${o.order_number} ${o.customer_name} ${o.phone} ${o.customer_email} ${o.contact} ${o.promo_code}`.toLowerCase().includes(q)) return false;
     return true;
   });
 
@@ -626,7 +627,9 @@ function drawOrders() {
           <div style="display:grid;gap:12px">
             <div class="kv"><span>Customer</span><span>${esc(o.customer_name)}</span></div>
             <div class="kv"><span>Phone</span><a href="tel:${esc(o.phone)}" style="text-decoration:underline">${esc(o.phone)}</a></div>
-            <div class="kv"><span>Email</span><a href="mailto:${esc(o.customer_email)}" style="text-decoration:underline">${esc(o.customer_email)}</a></div>
+            ${o.customer_email ? `<div class="kv"><span>Email</span><a href="mailto:${esc(o.customer_email)}" style="text-decoration:underline">${esc(o.customer_email)}</a></div>`
+              : `<div class="kv"><span>Contact</span><span>${esc(o.contact || '—')} <span class="muted small">(guest)</span></span></div>`}
+            ${o.promo_code ? `<div class="kv"><span>Promo code</span><span><b>${esc(o.promo_code)}</b></span></div>` : ''}
           </div>
           <div style="display:grid;gap:12px">
             <div class="kv"><span>Address (${AREAS[o.delivery_area]})</span><span style="white-space:pre-line">${esc(o.address)}</span></div>
@@ -644,7 +647,8 @@ function drawOrders() {
         </div>
         <div class="summary-lines" style="max-width:320px;margin-left:auto;width:100%">
           <div class="row-between"><span>Subtotal</span><span>${money(o.subtotal)}</span></div>
-          ${o.discount ? `<div class="row-between"><span>Combo offer</span><span>−${money(o.discount)}</span></div>` : ''}
+          ${o.discount ? `<div class="row-between"><span>Bundle offer</span><span>−${money(o.discount)}</span></div>` : ''}
+          ${o.promo_discount ? `<div class="row-between"><span>Promo ${esc(o.promo_code)}</span><span>−${money(o.promo_discount)}</span></div>` : ''}
           <div class="row-between"><span>Delivery</span><span>${money(o.delivery_fee)}</span></div>
           <div class="row-between"><b>Total</b><b>${money(o.total)}</b></div>
         </div>
@@ -684,6 +688,97 @@ async function changeStatus(id, status, sel) {
   toast(`Order #${order.order_number} → ${STATUS[status]}`);
   await Promise.all([loadOrders(), status === 'cancelled' ? loadProducts() : null]);
   drawOrders();
+}
+
+// ---------------------------------------------------------------------
+// Promo codes (for influencers)
+// ---------------------------------------------------------------------
+async function promosView() {
+  $('#view').innerHTML = `
+    <div class="admin-head"><h1>Promo codes</h1></div>
+    <form class="card card-pad" id="promoForm" style="display:grid;gap:16px;max-width:820px;margin-bottom:20px" novalidate>
+      <p class="section-label" style="margin:0">New code</p>
+      <div class="field-row">
+        <div class="field"><label for="pCode">Code</label><input id="pCode" maxlength="30" placeholder="e.g. RAFI10" style="text-transform:uppercase" autocomplete="off"></div>
+        <div class="field"><label for="pPct">% off</label><input id="pPct" type="number" min="1" max="90" value="10"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label for="pOwner">Influencer (name or page)</label><input id="pOwner" maxlength="80" placeholder="Optional"></div>
+        <div class="field"><label for="pMax">Max uses</label><input id="pMax" type="number" min="1" placeholder="Empty = unlimited"></div>
+      </div>
+      <p class="muted small" style="margin:0">The % comes off after the bundle offer. Customers type the code at checkout, or open a link like
+        <b>${esc(location.origin)}/?promo=RAFI10</b> and it's filled in for them.</p>
+      <div id="promoErr" class="form-error hidden" role="alert"></div>
+      <div><button class="btn btn-dark" type="submit">Add code</button></div>
+    </form>
+    <div id="promoList"><div class="loading-block"><div class="spinner"></div></div></div>`;
+
+  $('#promoForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#promoErr');
+    const show = (t) => { err.textContent = t; err.classList.remove('hidden'); };
+    err.classList.add('hidden');
+    const code = $('#pCode').value.trim().toUpperCase();
+    const percent = Number($('#pPct').value);
+    const max = $('#pMax').value.trim() ? Number($('#pMax').value) : null;
+    if (!/^[A-Z0-9_-]{3,30}$/.test(code)) return show('Code: 3–30 letters or numbers, no spaces.');
+    if (!Number.isInteger(percent) || percent < 1 || percent > 90) return show('% off must be a whole number from 1 to 90.');
+    if (max !== null && (!Number.isInteger(max) || max < 1)) return show('Max uses must be a whole number, or empty.');
+    const { error } = await sb.from('promo_codes').insert({ code, percent, owner: $('#pOwner').value.trim() || null, max_uses: max });
+    if (error) return show(/duplicate|already exists/i.test(error.message) ? 'That code already exists.' : errorText(error));
+    toast(`Code ${code} added`);
+    promosView();
+  });
+
+  const { data, error } = await sb.from('promo_codes').select('*').order('created_at', { ascending: false });
+  if (error) {
+    $('#promoList').innerHTML = `<div class="form-error">${/promo_codes/.test(error.message)
+      ? 'Promo codes aren\'t switched on in the database yet. In Supabase → SQL Editor, run <b>supabase/guest-checkout.sql</b>, then reload.'
+      : esc(errorText(error))}</div>`;
+    return;
+  }
+  if (!data.length) {
+    $('#promoList').innerHTML = '<div class="card"><p class="card-pad muted">No promo codes yet.</p></div>';
+    return;
+  }
+  // Sales per code (from orders that weren't cancelled)
+  const sales = {};
+  for (const o of state.orders) {
+    if (!o.promo_code || o.status === 'cancelled') continue;
+    const s = (sales[o.promo_code] ||= { orders: 0, total: 0 });
+    s.orders++; s.total += o.total;
+  }
+  $('#promoList').innerHTML = `
+    <div class="card" style="overflow-x:auto">
+      <table class="table">
+        <thead><tr><th>Code</th><th>% off</th><th>Influencer</th><th>Used</th><th>Sales</th><th>Status</th><th></th></tr></thead>
+        <tbody>${data.map((c) => `
+          <tr>
+            <td><b>${esc(c.code)}</b></td>
+            <td>${c.percent}%</td>
+            <td>${esc(c.owner || '—')}</td>
+            <td>${c.uses}${c.max_uses ? ' / ' + c.max_uses : ''}</td>
+            <td>${sales[c.code] ? `${sales[c.code].orders} order(s) · ${money(sales[c.code].total)}` : '—'}</td>
+            <td>${c.active ? '<span class="status status-delivered">On</span>' : '<span class="status status-cancelled">Off</span>'}</td>
+            <td style="white-space:nowrap">
+              <button class="link-btn" data-ptoggle="${esc(c.code)}" data-on="${c.active ? 1 : 0}">${c.active ? 'Turn off' : 'Turn on'}</button>
+              &nbsp; <button class="link-btn" data-pdel="${esc(c.code)}">Delete</button>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  $$('[data-ptoggle]').forEach((b) => b.addEventListener('click', async () => {
+    const { error } = await sb.from('promo_codes').update({ active: b.dataset.on !== '1' }).eq('code', b.dataset.ptoggle);
+    if (error) return toast(errorText(error), 'error');
+    promosView();
+  }));
+  $$('[data-pdel]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm(`Delete code ${b.dataset.pdel}? Old orders keep showing it.`)) return;
+    const { error } = await sb.from('promo_codes').delete().eq('code', b.dataset.pdel);
+    if (error) return toast(errorText(error), 'error');
+    promosView();
+  }));
 }
 
 // ---------------------------------------------------------------------

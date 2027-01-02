@@ -753,3 +753,14 @@ button { cursor: pointer; background: none; border: 0; }
   *:not(.marquee-track), *::before, *::after { animation: none !important; transition: none !important; }
   .marquee-track { animation-duration: 70s !important; }
 }
+
+/* Checkout: promo code + required mark */
+.req { color: var(--sale); }
+.promo-box { border-top: 1px solid var(--gray-300); padding-top: 14px; }
+.promo-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.promo-row input { height: 46px; padding: 0 14px; border: 1px solid var(--gray-300); background: #fff; font: inherit; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; min-width: 0; }
+.promo-row input::placeholder { text-transform: none; letter-spacing: 0; }
+.promo-row input:focus { outline: none; border-color: var(--black); }
+.promo-row .btn { height: 46px; padding: 0 20px; }
+.promo-msg { color: var(--sale); margin-top: 8px; }
+.promo-applied { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #fff; border: 1px dashed var(--gray-500); padding: 12px 14px; font-size: 14px; }

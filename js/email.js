@@ -19,7 +19,7 @@ export async function sendOrderEmails(order, items, customer) {
     order_number: order.order_number,
     order_date: new Date().toLocaleString('en-GB'),
     customer_name: customer.name,
-    customer_email: customer.email,
+    customer_email: customer.contact || customer.email || '—',
     customer_phone: customer.phone,
     shipping_address: customer.address,
     delivery_area: AREAS[customer.area],
@@ -28,7 +28,8 @@ export async function sendOrderEmails(order, items, customer) {
     note: customer.note || '—',
     order_items: items
       .map((i) => `• ${i.name}${i.color ? ' (' + i.color + ')' : ''} — Size ${i.size} × ${i.quantity} = ${money(i.price * i.quantity)}`)
-      .join('\n') + (order.discount ? `\nCombo offer: −${money(order.discount)}` : ''),
+      .join('\n') + (order.discount ? `\nBundle offer: −${money(order.discount)}` : '')
+      + (order.promo_discount ? `\nPromo code ${order.promo_code}: −${money(order.promo_discount)}` : ''),
     subtotal: money(order.subtotal),
     delivery_fee: money(order.delivery_fee),
     total: money(order.total),

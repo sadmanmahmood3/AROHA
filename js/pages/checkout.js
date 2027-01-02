@@ -6,11 +6,13 @@ import { getUser, signInWithGoogle, signOut, displayName } from '../auth.js';
 import { getCart, syncCart, clearCart, removeItem, comboDiscount, bundlePercent } from '../cart.js';
 import { sendOrderEmails } from '../email.js';
 import { placeholderHTML, emptyState } from '../components.js';
-import { $, $$, esc, money, toast, errorText, GOOGLE_ICON } from '../utils.js';
+import { $, $$, esc, money, toast, errorText } from '../utils.js';
 
 const settings = await renderLayout();
 const app = $('#app');
 const LAST_KEY = 'aroha_last_address';
+const PROMO_KEY = 'aroha_promo';   // also set by links like arohabd.com/?promo=CODE (see layout.js)
+let promo = null;                  // { code, pct } once a code is accepted
 
 start();
 
@@ -32,59 +34,38 @@ async function start() {
 
   const user = await getUser();
   const summary = summaryHTML(problems);
-
-  if (!user) {
-    app.innerHTML = `
-      <div class="page-head"><h1>Checkout</h1></div>
-      <div class="checkout">
-        <div class="signin-card">
-          <p class="eyebrow">Step 1 of 2</p>
-          <h2>Sign in to order</h2>
-          <p class="muted">Sign in with your Google (Gmail) account so we can keep track of your order and contact you.</p>
-          <button class="btn btn-google" id="googleBtn">${GOOGLE_ICON} Continue with Google</button>
-          ${!isConfigured ? '<p class="small muted">Sign-in will work once the website is connected (see README.md).</p>' : ''}
-        </div>
-        ${summary}
-      </div>`;
-    $('#googleBtn').addEventListener('click', async () => {
-      try { await signInWithGoogle(); } catch (err) { toast(errorText(err), 'error'); }
-    });
-    wireSummary();
-    return;
-  }
-
   const last = (() => { try { return JSON.parse(localStorage.getItem(LAST_KEY)) || {}; } catch { return {}; } })();
+  const contactValue = last.contact || user?.email || '';
 
   app.innerHTML = `
     <div class="page-head"><h1>Checkout</h1></div>
     <div class="checkout">
       <form id="orderForm" novalidate>
         <div class="fieldset">
-          <h2>Contact</h2>
-          <div class="field">
-            <label>Signed in as</label>
-            <div class="row-between">
-              <input value="${esc(user.email)}" readonly style="flex:1">
-              <button type="button" class="link-btn" id="switchUser">Not you?</button>
-            </div>
+          <div class="row-between"><h2 style="margin:0">Contact</h2>
+            ${user ? `<button type="button" class="link-btn" id="switchUser">Sign out</button>`
+                   : (isConfigured ? `<button type="button" class="link-btn" id="signInBtn">Sign in</button>` : '')}
           </div>
-          <div class="field-row">
-            <div class="field">
-              <label for="name">Full name</label>
-              <input id="name" autocomplete="name" required maxlength="100" value="${esc(last.name || displayName(user))}">
-            </div>
-            <div class="field">
-              <label for="phone">Mobile number</label>
-              <input id="phone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="01XXXXXXXXX" value="${esc(last.phone || '')}">
-            </div>
+          <div class="field">
+            <label for="contact">Email or mobile number</label>
+            <input id="contact" autocomplete="email" required maxlength="120" placeholder="you@gmail.com or 01XXXXXXXXX" value="${esc(contactValue)}">
           </div>
         </div>
 
         <div class="fieldset">
           <h2>Delivery</h2>
           <div class="field">
+            <label for="name">Full name</label>
+            <input id="name" autocomplete="name" required maxlength="100" value="${esc(last.name || (user ? displayName(user) : ''))}">
+          </div>
+          <div class="field">
             <label for="address">Full address</label>
             <textarea id="address" required maxlength="500" placeholder="House, road, area, thana, district">${esc(last.address || '')}</textarea>
+          </div>
+          <div class="field">
+            <label for="phone">Phone number <span class="req">*</span></label>
+            <input id="phone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="01XXXXXXXXX" value="${esc(last.phone || '')}">
+            <p class="small muted">We'll call this number to confirm your order and for delivery.</p>
           </div>
           <div class="choice-group" role="radiogroup" aria-label="Delivery area">
             <label class="choice"><input type="radio" name="area" value="inside_dhaka" ${last.area !== 'outside_dhaka' ? 'checked' : ''}>
@@ -129,7 +110,10 @@ async function start() {
     </div>`;
 
   wireSummary();
-  $('#switchUser').addEventListener('click', async () => { await signOut(); location.reload(); });
+  $('#switchUser')?.addEventListener('click', async () => { await signOut(); location.reload(); });
+  $('#signInBtn')?.addEventListener('click', async () => {
+    try { await signInWithGoogle(); } catch (err) { toast(errorText(err), 'error'); }
+  });
   $$('input[name="area"], input[name="payment"]').forEach((r) => r.addEventListener('change', updateTotals));
   $('#orderForm').addEventListener('submit', (e) => placeOrder(e, user));
   updateTotals();
@@ -170,9 +154,11 @@ function summaryHTML(problems) {
           </div>`;
         }).join('')}
       </div>
+      <div class="promo-box" id="promoBox"></div>
       <div class="summary-lines">
         <div class="row-between"><span>Subtotal</span><span>${money(sub)}</span></div>
         ${off ? `<div class="row-between combo-line"><span>Bundle ${bundlePercent(items.reduce((n, i) => n + i.quantity, 0), settings.combo_tiers)}% off</span><span>−${money(off)}</span></div>` : ''}
+        <div class="row-between combo-line hidden" id="promoLine"><span id="promoLabel"></span><span id="promoAmt"></span></div>
         <div class="row-between"><span>Delivery</span><span id="feeLine">${money(settings.delivery_inside)}</span></div>
       </div>
       <div class="row-between summary-total"><span>Total</span><span id="totalLine">${money(sub - off + settings.delivery_inside)}</span></div>
@@ -189,6 +175,59 @@ function wireSummary() {
     start();
   });
   if ($('#problemNote') && $('#placeBtn')) $('#placeBtn').disabled = true;
+  drawPromo();
+  if (!promo) {
+    let saved = '';
+    try { saved = localStorage.getItem(PROMO_KEY) || ''; } catch {}
+    if (saved) applyPromo(saved, true);
+  }
+}
+
+// ---------- Promo code ----------
+function drawPromo() {
+  const box = $('#promoBox');
+  if (!box) return;
+  box.innerHTML = promo
+    ? `<div class="promo-applied"><span>Code <b>${esc(promo.code)}</b> · ${promo.pct}% off</span>
+         <button type="button" class="link-btn" id="promoRemove">Remove</button></div>`
+    : `<div class="promo-row">
+         <input id="promoInput" placeholder="Promo code" maxlength="30" autocomplete="off" autocapitalize="characters" aria-label="Promo code">
+         <button type="button" class="btn btn-outline" id="promoApply">Apply</button>
+       </div>
+       <p class="small promo-msg hidden" id="promoMsg" role="alert"></p>`;
+  $('#promoRemove')?.addEventListener('click', () => {
+    promo = null;
+    try { localStorage.removeItem(PROMO_KEY); } catch {}
+    drawPromo();
+    updateTotals();
+  });
+  $('#promoApply')?.addEventListener('click', () => applyPromo($('#promoInput').value));
+  $('#promoInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyPromo(e.target.value); } });
+}
+
+async function applyPromo(raw, quiet = false) {
+  const code = String(raw || '').trim().toUpperCase();
+  const msg = (t) => { const m = $('#promoMsg'); if (m) { m.textContent = t; m.classList.toggle('hidden', !t); } };
+  if (!code) return msg('Enter a promo code.');
+  if (!sb) return msg('Promo codes will work once the website is connected.');
+  const btn = $('#promoApply');
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  const { data: pct, error } = await sb.rpc('check_promo', { p_code: code });
+  if (btn) { btn.disabled = false; btn.textContent = 'Apply'; }
+  if (error || !pct) {
+    try { localStorage.removeItem(PROMO_KEY); } catch {}
+    if (!quiet) msg(error ? errorText(error) : 'This code is not valid or has expired.');
+    return;
+  }
+  promo = { code, pct };
+  try { localStorage.setItem(PROMO_KEY, code); } catch {}
+  drawPromo();
+  updateTotals();
+  if (!quiet) toast(`Promo code applied: ${pct}% off`);
+}
+
+function promoOff(sub, off) {
+  return promo ? Math.round((sub - off) * promo.pct / 100) : 0;
 }
 
 function currentFee() {
@@ -200,11 +239,17 @@ function updateTotals() {
   const sub = getCart().reduce((n, i) => n + i.price * i.quantity, 0);
   const off = comboDiscount(getCart(), settings.combo_tiers);
   const fee = currentFee();
+  const pOff = promoOff(sub, off);
+  $('#promoLine').classList.toggle('hidden', !pOff);
+  if (promo) {
+    $('#promoLabel').textContent = `Promo ${promo.code} (${promo.pct}% off)`;
+    $('#promoAmt').textContent = '−' + money(pOff);
+  }
   $('#feeLine').textContent = money(fee);
-  $('#totalLine').textContent = money(sub - off + fee);
+  $('#totalLine').textContent = money(sub - off - pOff + fee);
   const bkash = $('input[name="payment"]:checked')?.value === 'bkash';
   $('#bkashBox').classList.toggle('hidden', !bkash);
-  $('#bkashAmount').textContent = money(sub - off + fee);
+  $('#bkashAmount').textContent = money(sub - off - pOff + fee);
 }
 
 function showError(msg) {
@@ -218,7 +263,9 @@ async function placeOrder(e, user) {
   e.preventDefault();
   $('#formError').classList.add('hidden');
 
+  const contact = $('#contact').value.trim();
   const customer = {
+    contact,
     name: $('#name').value.trim(),
     phone: $('#phone').value.trim(),
     address: $('#address').value.trim(),
@@ -226,12 +273,16 @@ async function placeOrder(e, user) {
     payment: $('input[name="payment"]:checked').value,
     trx: $('#trx').value.trim(),
     note: $('#note').value.trim(),
-    email: user.email,
+    email: contact.includes('@') ? contact : (user?.email || ''),
   };
 
   // Quick checks before sending (the database checks again)
+  const phoneOk = (v) => /^(\+?88)?01[3-9]\d{8}$/.test(v.replace(/[\s-]/g, ''));
+  if (contact.includes('@') ? !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact) : !phoneOk(contact)) {
+    return showError('Please enter your email or mobile number under Contact.');
+  }
   if (customer.name.length < 2) return showError('Please enter your full name.');
-  if (!/^(\+?88)?01[3-9]\d{8}$/.test(customer.phone.replace(/[\s-]/g, ''))) return showError('Please enter a valid mobile number, e.g. 01712345678.');
+  if (!phoneOk(customer.phone)) return showError('Please enter a valid mobile number, e.g. 01712345678.');
   if (customer.address.length < 8) return showError('Please enter your full delivery address.');
   if (customer.payment === 'bkash' && customer.trx.length < 6) return showError('Please enter your bKash transaction ID.');
 
@@ -249,6 +300,8 @@ async function placeOrder(e, user) {
     p_payment: customer.payment,
     p_trx: customer.trx || null,
     p_note: customer.note || null,
+    p_contact: contact,
+    p_promo: promo?.code || null,
   });
 
   if (error) {
@@ -258,7 +311,8 @@ async function placeOrder(e, user) {
   }
 
   try {
-    localStorage.setItem(LAST_KEY, JSON.stringify({ name: customer.name, phone: customer.phone, address: customer.address, area: customer.area }));
+    localStorage.removeItem(PROMO_KEY);
+    localStorage.setItem(LAST_KEY, JSON.stringify({ contact, name: customer.name, phone: customer.phone, address: customer.address, area: customer.area }));
   } catch {}
 
   // Email the admin (don't make the customer wait more than a few seconds)
@@ -276,14 +330,15 @@ async function placeOrder(e, user) {
       <p>Your order has been placed. We'll call you on <b>${esc(customer.phone)}</b> to confirm it.</p>
       <div class="info-box" style="text-align:left;width:100%">
         <div class="row-between"><span>Subtotal</span><span>${money(order.subtotal)}</span></div>
-        ${order.discount ? `<div class="row-between"><span>Combo offer</span><span>−${money(order.discount)}</span></div>` : ''}
+        ${order.discount ? `<div class="row-between"><span>Bundle offer</span><span>−${money(order.discount)}</span></div>` : ''}
+        ${order.promo_discount ? `<div class="row-between"><span>Promo ${esc(order.promo_code)}</span><span>−${money(order.promo_discount)}</span></div>` : ''}
         <div class="row-between"><span>Delivery</span><span>${money(order.delivery_fee)}</span></div>
         <div class="row-between"><b>Total</b><b>${money(order.total)}</b></div>
         <div class="row-between"><span>Payment</span><span>${customer.payment === 'cod' ? 'Cash on delivery' : 'bKash (TrxID ' + esc(customer.trx) + ')'}</span></div>
       </div>
       <div class="hero-cta" style="justify-content:center">
-        <a href="account.html" class="btn btn-dark">View my orders</a>
-        <a href="shop.html" class="btn btn-outline">Continue shopping</a>
+        ${user ? '<a href="account.html" class="btn btn-dark">View my orders</a>' : ''}
+        <a href="shop.html" class="btn ${user ? 'btn-outline' : 'btn-dark'}">Continue shopping</a>
       </div>
     </div>`;
 }
